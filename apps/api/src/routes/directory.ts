@@ -12,8 +12,25 @@ import { buildCustomerStatementPdf } from "../lib/pdf.js";
 import { cacheDel, destroyUserSessions } from "../lib/redis.js";
 import { customerOutstanding } from "../lib/credit.js";
 import { computeVatTotals, orderMoneyTotals, sumSaleLines } from "../lib/vat-totals.js";
+import { zEmail } from "../lib/sanitize.js";
 
 export const directoryRouter = Router();
+
+/** Returns new email, undefined if unchanged, or `{ error }`. */
+async function resolveEmailPatch(
+  existing: { id: string; email: string },
+  raw: unknown,
+): Promise<string | undefined | { error: string }> {
+  if (raw === undefined) return undefined;
+  const parsed = zEmail().safeParse(raw);
+  if (!parsed.success) return { error: "Valid email required" };
+  if (parsed.data === existing.email) return undefined;
+  const clash = await prisma.user.findFirst({
+    where: { email: parsed.data, id: { not: existing.id } },
+  });
+  if (clash) return { error: "Email already in use" };
+  return parsed.data;
+}
 
 directoryRouter.get("/customers", moduleAccess("customers", "sales"), async (_req, res) => {
   await ensureCustomerNumbers();
@@ -428,6 +445,11 @@ directoryRouter.patch("/users/:id", moduleAccess("hr", "staff"), async (req, res
   if (nextRole === "SUPER_ADMIN" && req.user!.role !== "SUPER_ADMIN") {
     return res.status(403).json({ error: "Only Super Admin can assign that role" });
   }
+  const emailNext = await resolveEmailPatch(existing, req.body.email);
+  if (emailNext && typeof emailNext === "object") {
+    return res.status(emailNext.error === "Email already in use" ? 409 : 400).json({ error: emailNext.error });
+  }
+  const emailField = typeof emailNext === "string" ? { email: emailNext } : {};
   const sensitive: Record<string, unknown> = {};
   if (req.body.salary != null && Number(req.body.salary) !== existing.salary) sensitive.salary = Number(req.body.salary);
   if (req.body.commissionRate != null && Number(req.body.commissionRate) !== existing.commissionRate) {
@@ -445,6 +467,7 @@ directoryRouter.patch("/users/:id", moduleAccess("hr", "staff"), async (req, res
     await prisma.user.update({
       where: { id: existing.id },
       data: {
+        ...emailField,
         name: req.body.name ?? undefined,
         monthlyTarget: req.body.monthlyTarget != null ? Number(req.body.monthlyTarget) : undefined,
         role: req.body.role || undefined,
@@ -457,11 +480,13 @@ directoryRouter.patch("/users/:id", moduleAccess("hr", "staff"), async (req, res
         branchId: req.body.branchId === "" ? null : req.body.branchId ?? undefined,
       },
     });
+    if (emailField.email) await destroyUserSessions(existing.id);
     return;
   }
   const next = await prisma.user.update({
     where: { id: existing.id },
     data: {
+      ...emailField,
       name: req.body.name ?? undefined,
       monthlyTarget: req.body.monthlyTarget != null ? Number(req.body.monthlyTarget) : undefined,
       commissionRate: req.body.commissionRate != null ? Number(req.body.commissionRate) : undefined,
@@ -478,8 +503,14 @@ directoryRouter.patch("/users/:id", moduleAccess("hr", "staff"), async (req, res
     },
   });
   await cacheDel(`user:acl:${next.id}`);
-  if (req.body.role || req.body.modules || req.body.active === false) await destroyUserSessions(next.id);
-  await audit(req, { entity: "User", entityId: next.id, action: "UPDATE", oldValue: { role: existing.role, modules: existing.modules }, newValue: { role: next.role, modules: next.modules } });
+  if (emailField.email || req.body.role || req.body.modules || req.body.active === false) await destroyUserSessions(next.id);
+  await audit(req, {
+    entity: "User",
+    entityId: next.id,
+    action: "UPDATE",
+    oldValue: { email: existing.email, role: existing.role, modules: existing.modules },
+    newValue: { email: next.email, role: next.role, modules: next.modules },
+  });
   res.json({ ...publicUser(next), active: next.active, salary: next.salary, monthlyTarget: next.monthlyTarget, commissionRate: next.commissionRate, branchId: next.branchId });
 });
 

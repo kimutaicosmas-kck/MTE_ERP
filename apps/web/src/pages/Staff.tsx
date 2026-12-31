@@ -404,6 +404,7 @@ export function StaffDirectory({ showStats = true }: { showStats?: boolean }) {
               const fd = new FormData(e.currentTarget);
               patch.mutate({
                 id: editing.id,
+                email: fd.get("email"),
                 role: editRole,
                 department: editDept,
                 modules: editModules,
@@ -416,9 +417,9 @@ export function StaffDirectory({ showStats = true }: { showStats?: boolean }) {
           >
             <header className="modal-form-head">
               <h2 className="text-xl font-semibold tracking-tight">Employee · {editing.name}</h2>
-              <p className="text-sm text-stone-500">{editing.email}</p>
             </header>
             <div className="grid gap-3 sm:grid-cols-2">
+              <div className="sm:col-span-2"><label>Email</label><input name="email" type="email" defaultValue={editing.email} required autoComplete="off" /></div>
               <div><label>Job title</label><input name="jobTitle" defaultValue={editing.jobTitle || ""} /></div>
               <div><label>National ID</label><input name="nationalId" defaultValue={editing.nationalId || ""} /></div>
               <div><label>Hire date</label><input name="hireDate" type="date" defaultValue={editing.hireDate ? editing.hireDate.slice(0, 10) : ""} /></div>
