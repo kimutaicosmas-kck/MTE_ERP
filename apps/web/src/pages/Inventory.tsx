@@ -530,17 +530,20 @@ function ProductForm({ product, onClose }: { product?: Product; onClose: () => v
   });
 
   return (
-    <Modal wide className="!max-w-[min(96vw,56rem)]" onClose={onClose}>
+    <Modal wide className="erp-form-modal !max-w-[min(96vw,52rem)]" onClose={onClose}>
       <form
-        className="space-y-3"
+        className="erp-form-modal-body"
         onSubmit={(e) => {
           e.preventDefault();
           save.mutate();
         }}
       >
-        <h2 className="text-xl font-semibold tracking-tight">{product ? "Edit product" : "New product"}</h2>
-        <p className="text-sm text-stone-500">Enter the product on one row — name, category, stock location, and prices.</p>
-        <MasterRecordRow>
+        <header className="modal-form-head">
+          <h2 className="text-xl font-semibold tracking-tight">{product ? "Edit product" : "New product"}</h2>
+          <p className="text-sm text-stone-500">Name, SKU, category, bin location, and prices on one line. Add machine fitment below.</p>
+        </header>
+        <div className="master-record-stack">
+        <MasterRecordRow className="master-record-row-product">
           <MasterRecordPrimary
             title={
               <input
@@ -640,15 +643,16 @@ function ProductForm({ product, onClose }: { product?: Product; onClose: () => v
           )}
         </MasterRecordRow>
         {!product && (
-          <MasterRecordRow className="master-record-row-compact">
+          <MasterRecordRow className="master-record-row-compact master-record-row-product-compat">
             <MasterRecordCol label="Machine brand" wide>
-              <input value={form.machineBrand} onChange={(e) => setForm({ ...form, machineBrand: e.target.value })} aria-label="Machine brand" />
+              <input value={form.machineBrand} onChange={(e) => setForm({ ...form, machineBrand: e.target.value })} placeholder="e.g. CAT" aria-label="Machine brand" />
             </MasterRecordCol>
             <MasterRecordCol label="Machine model" wide>
               <input value={form.machineModel} onChange={(e) => setForm({ ...form, machineModel: e.target.value })} placeholder="Optional" aria-label="Machine model" />
             </MasterRecordCol>
           </MasterRecordRow>
         )}
+        </div>
         {product && (product.siteStocks?.length ?? 0) > 0 && (
           <div className="rounded-lg border border-stone-200 bg-stone-50/80 p-3 text-sm">
             <h3 className="font-semibold text-ink">Stock by store</h3>
@@ -738,7 +742,7 @@ function ProductForm({ product, onClose }: { product?: Product; onClose: () => v
           </div>
         )}
         {save.error && <p className="text-sm text-red-600">{(save.error as Error).message}</p>}
-        <div className="flex justify-end gap-2">
+        <div className="modal-form-footer">
           {product && user?.role !== "SALES" && (
             <button
               type="button"

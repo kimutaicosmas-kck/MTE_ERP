@@ -424,6 +424,10 @@ directoryRouter.patch("/users/:id", moduleAccess("hr", "staff"), async (req, res
   if (existing.role === "SUPER_ADMIN" && req.user!.role !== "SUPER_ADMIN") {
     return res.status(403).json({ error: "You cannot edit Super Admin" });
   }
+  const nextRole = req.body.role ? String(req.body.role) : undefined;
+  if (nextRole === "SUPER_ADMIN" && req.user!.role !== "SUPER_ADMIN") {
+    return res.status(403).json({ error: "Only Super Admin can assign that role" });
+  }
   const sensitive: Record<string, unknown> = {};
   if (req.body.salary != null && Number(req.body.salary) !== existing.salary) sensitive.salary = Number(req.body.salary);
   if (req.body.commissionRate != null && Number(req.body.commissionRate) !== existing.commissionRate) {

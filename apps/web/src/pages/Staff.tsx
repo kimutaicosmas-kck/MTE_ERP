@@ -7,11 +7,16 @@ import { Register, useListSort } from "../components/register";
 import { ConfirmDialog, EmptyRow, Modal, MteSelect, Pager, RowPdf, Stat, StatGrid, useCreateOpen, useQueryState } from "../components/ui";
 import { DEPARTMENTS, MODULES, ROLE_MODULES } from "../lib/access";
 import { api } from "../lib/api";
+import { useAuth } from "../lib/auth";
 import { usePager } from "../lib/pager";
 
-const ROLES = ["SALES", "WAREHOUSE", "FINANCE", "ADMIN"];
+const ROLES = ["SALES", "WAREHOUSE", "FINANCE", "ADMIN"] as const;
 const DEPT_OPTIONS = DEPARTMENTS.map((d) => ({ value: d, label: d }));
-const ROLE_OPTIONS = ROLES.map((r) => ({ value: r, label: r.replace(/_/g, " ") }));
+
+function roleOptionsFor(isSuperAdmin: boolean) {
+  const list: string[] = isSuperAdmin ? ["SUPER_ADMIN", ...ROLES] : [...ROLES];
+  return list.map((r) => ({ value: r, label: r.replace(/_/g, " ") }));
+}
 
 type StaffUser = {
   id: string;
@@ -56,7 +61,7 @@ export function EmployeesTab() {
   const active = data.filter((u) => u.active).length;
   const sales = data.filter((u) => u.role === "SALES").length;
   const departments = new Set(data.map((u) => u.department || "Other")).size;
-  const admins = data.filter((u) => u.role === "ADMIN" || u.role === "SUPERADMIN").length;
+  const admins = data.filter((u) => u.role === "ADMIN" || u.role === "SUPER_ADMIN").length;
   return (
     <StatGrid cols={6}>
       <Stat label="Employees" value={data.length} series={Object.values(data.reduce<Record<string, number>>((acc, u) => { acc[u.department || "Other"] = (acc[u.department || "Other"] || 0) + 1; return acc; }, {}))} chart="bars" to="/hr?tab=employees" />
@@ -71,6 +76,10 @@ export function EmployeesTab() {
 
 export function StaffDirectory({ showStats = true }: { showStats?: boolean }) {
   const qc = useQueryClient();
+  const { user: me } = useAuth();
+  const isSuperAdmin = me?.role === "SUPER_ADMIN";
+  const roleOptions = useMemo(() => roleOptionsFor(isSuperAdmin), [isSuperAdmin]);
+  const canManage = (u: StaffUser) => isSuperAdmin || u.role !== "SUPER_ADMIN";
   const { data = [] } = useQuery({ queryKey: ["users"], queryFn: () => api<StaffUser[]>("/api/users") });
   const [open, setOpen] = useCreateOpen();
   const [editing, setEditing] = useState<StaffUser | null>(null);
@@ -201,7 +210,7 @@ export function StaffDirectory({ showStats = true }: { showStats?: boolean }) {
         rows={listing.sorted}
         pager={pager}
         getId={(u) => u.id}
-        onOpen={(u) => { if (u.role !== "SUPER_ADMIN") openEdit(u); }}
+        onOpen={(u) => { if (canManage(u)) openEdit(u); }}
         empty={{ title: "No employees yet — Create one", actionLabel: "Create one", onAction: openCreate }}
         sort={{ value: listing.sort, onChange: listing.setSort, options: listing.options }}
         mobile={{
@@ -292,7 +301,7 @@ export function StaffDirectory({ showStats = true }: { showStats?: boolean }) {
                   </button>
                 </td>
                 <td>
-                  <button className="btn-ghost px-2.5 py-1 text-xs" onClick={() => openEdit(u)} disabled={u.role === "SUPER_ADMIN"}>
+                  <button className="btn-ghost px-2.5 py-1 text-xs" onClick={() => openEdit(u)} disabled={!canManage(u)}>
                     <Pencil size={14} /> Edit
                   </button>
                 </td>
@@ -320,9 +329,9 @@ export function StaffDirectory({ showStats = true }: { showStats?: boolean }) {
       </Register>
       </section>
       {open && (
-        <Modal onClose={() => setOpen(false)} className="max-w-xl">
+        <Modal onClose={() => setOpen(false)} className="erp-form-modal max-w-xl">
           <form
-            className="space-y-3"
+            className="erp-form-modal-body"
             onSubmit={(e) => {
               e.preventDefault();
               const fd = new FormData(e.currentTarget);
@@ -342,7 +351,9 @@ export function StaffDirectory({ showStats = true }: { showStats?: boolean }) {
               });
             }}
           >
-            <h2 className="text-xl font-semibold tracking-tight">New employee</h2>
+            <header className="modal-form-head">
+              <h2 className="text-xl font-semibold tracking-tight">New employee</h2>
+            </header>
             <div className="grid gap-3 sm:grid-cols-2">
               <div><label>Name</label><input name="name" required /></div>
               <div><label>Email</label><input name="email" type="email" required /></div>
@@ -359,10 +370,11 @@ export function StaffDirectory({ showStats = true }: { showStats?: boolean }) {
                   value={role}
                   onChange={(next) => {
                     setRole(next);
+                    setDepartment(next === "SUPER_ADMIN" || next === "ADMIN" ? "Administration" : department);
                     setModules(ROLE_MODULES[next] || ROLE_MODULES.SALES);
                   }}
                   allowEmpty={false}
-                  options={ROLE_OPTIONS}
+                  options={roleOptions}
                 />
               </div>
               <div><label>Job title</label><input name="jobTitle" /></div>
@@ -376,7 +388,7 @@ export function StaffDirectory({ showStats = true }: { showStats?: boolean }) {
               <ModuleChecks value={modules} onChange={setModules} />
             </div>
             {save.error && <p className="text-sm text-red-600">{(save.error as Error).message}</p>}
-            <div className="flex justify-end gap-2">
+            <div className="modal-form-footer">
               <button type="button" className="btn-ghost" onClick={() => setOpen(false)}>Cancel</button>
               <button className="btn-gold">Create</button>
             </div>
@@ -384,9 +396,9 @@ export function StaffDirectory({ showStats = true }: { showStats?: boolean }) {
         </Modal>
       )}
       {editing && (
-        <Modal onClose={() => setEditing(null)} className="max-w-xl">
+        <Modal onClose={() => setEditing(null)} className="erp-form-modal max-w-xl">
           <form
-            className="space-y-3"
+            className="erp-form-modal-body"
             onSubmit={(e) => {
               e.preventDefault();
               const fd = new FormData(e.currentTarget);
@@ -402,7 +414,10 @@ export function StaffDirectory({ showStats = true }: { showStats?: boolean }) {
               });
             }}
           >
-            <h2 className="text-xl font-semibold tracking-tight">Employee · {editing.name}</h2>
+            <header className="modal-form-head">
+              <h2 className="text-xl font-semibold tracking-tight">Employee · {editing.name}</h2>
+              <p className="text-sm text-stone-500">{editing.email}</p>
+            </header>
             <div className="grid gap-3 sm:grid-cols-2">
               <div><label>Job title</label><input name="jobTitle" defaultValue={editing.jobTitle || ""} /></div>
               <div><label>National ID</label><input name="nationalId" defaultValue={editing.nationalId || ""} /></div>
@@ -419,10 +434,11 @@ export function StaffDirectory({ showStats = true }: { showStats?: boolean }) {
                   value={editRole}
                   onChange={(next) => {
                     setEditRole(next);
+                    if (next === "SUPER_ADMIN" || next === "ADMIN") setEditDept("Administration");
                     setEditModules(ROLE_MODULES[next] || ROLE_MODULES.SALES);
                   }}
                   allowEmpty={false}
-                  options={ROLE_OPTIONS}
+                  options={roleOptions}
                 />
               </div>
             </div>
@@ -455,7 +471,7 @@ export function StaffDirectory({ showStats = true }: { showStats?: boolean }) {
               </button>
             </div>
             {secret && <p className="text-sm text-emerald-700">{secret}</p>}
-            <div className="flex justify-end gap-2">
+            <div className="modal-form-footer">
               <button type="button" className="btn-ghost" onClick={() => { setEditing(null); setSecret(""); }}>Cancel</button>
               <button className="btn-gold">Save employee</button>
             </div>

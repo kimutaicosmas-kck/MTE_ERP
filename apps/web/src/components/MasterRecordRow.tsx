@@ -26,7 +26,7 @@ export function MasterRecordCol({
   wide?: boolean;
 }) {
   return (
-    <div className={`master-record-col ${wide ? "master-record-col-wide" : ""} ${className}`.trim()}>
+    <div className={`master-record-col${wide ? " master-record-col-wide" : ""}${className ? ` ${className}` : ""}`}>
       <span className="master-record-label">{label}</span>
       <div className="master-record-field">{children}</div>
     </div>

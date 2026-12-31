@@ -4112,10 +4112,47 @@ html.dark .master-record-row {
   border-color: rgb(255 255 255 / 0.1);
   background: #121a26;
 }
+/* ERP modals — consistent headers & footers */
+.erp-form-modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+.modal-form-head {
+  padding-bottom: 0.65rem;
+  border-bottom: 1px solid #e8edf3;
+}
+html.dark .modal-form-head { border-color: rgb(255 255 255 / 0.1); }
+.modal-form-head p { margin-top: 0.35rem; }
+.modal-form-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  padding-top: 0.85rem;
+  margin-top: 0.25rem;
+  border-top: 1px solid #e8edf3;
+}
+html.dark .modal-form-footer { border-color: rgb(255 255 255 / 0.1); }
+.erp-form-modal .card label,
+.erp-form-modal label {
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: #64748b;
+}
+
 @media (min-width: 768px) {
   .master-record-row {
     grid-template-columns: minmax(11rem, 1.5fr) minmax(6.5rem, 0.95fr) minmax(5.5rem, 0.8fr) minmax(4.5rem, 0.65fr) minmax(4.5rem, 0.65fr) auto;
     align-items: center;
+  }
+  .master-record-row-product {
+    grid-template-columns: minmax(10rem, 1.35fr) minmax(5.5rem, 0.85fr) minmax(6.5rem, 0.95fr) minmax(3.75rem, 0.6fr) minmax(3.75rem, 0.6fr) minmax(3.25rem, 0.55fr);
+    gap: 0.55rem 0.65rem;
+    align-items: end;
   }
   .master-record-row-sale {
     grid-template-columns: minmax(11rem, 1.45fr) minmax(6rem, 0.85fr) minmax(5rem, 0.7fr) minmax(3.5rem, 0.5fr) minmax(4.5rem, 0.65fr) auto;
@@ -4145,6 +4182,7 @@ html.dark .master-record-row {
   min-width: 5rem;
 }
 .master-record-col { min-width: 0; }
+.master-record-col-wide { min-width: 0; }
 .master-record-label {
   display: block;
   margin-bottom: 0.25rem;

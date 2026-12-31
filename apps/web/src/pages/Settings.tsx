@@ -68,8 +68,6 @@ function CompanySettings() {
           ["kraPin", "KRA PIN"],
           ["currency", "Currency"],
           ["invoicePrefix", "Invoice prefix"],
-          ["mpesaPaybill", "M-Pesa paybill"],
-          ["mpesaAccount", "M-Pesa account"],
         ] as const).map(([k, label]) => (
           <div key={k}>
             <label>{label}</label>
@@ -95,8 +93,6 @@ function CompanySettings() {
           <button className="btn-gold" disabled={save.isPending} onClick={() => save.mutate()}>Save company</button>
         </div>
       </div>
-
-      <DarajaSettings data={data} current={current} set={set} />
 
       <div className="card space-y-3">
         <h2 className="font-semibold">Branches</h2>
@@ -140,120 +136,6 @@ function CompanySettings() {
         </div>
       )}
     </>
-  );
-}
-
-function DarajaSettings({ data, current, set }: { data: any; current: any; set: (k: string, v: unknown) => void }) {
-  const qc = useQueryClient();
-  const status = data?.daraja || {};
-  const test = useMutation({
-    mutationFn: () => api("/api/mpesa/test", { method: "POST", body: "{}" }),
-  });
-  const register = useMutation({
-    mutationFn: () => api("/api/mpesa/register-c2b", { method: "POST", body: "{}" }),
-  });
-  const save = useMutation({
-    mutationFn: () => api("/api/settings", { method: "PATCH", body: JSON.stringify({
-      darajaEnv: current.darajaEnv,
-      darajaType: current.darajaType,
-      darajaShortcode: current.darajaShortcode,
-      darajaCallbackUrl: current.darajaCallbackUrl,
-      darajaInitiator: current.darajaInitiator,
-      darajaPartyB: current.darajaPartyB,
-      darajaConsumerKey: current.darajaConsumerKey,
-      darajaConsumerSecret: current.darajaConsumerSecret,
-      darajaPasskey: current.darajaPasskey,
-      darajaSecurityCredential: current.darajaSecurityCredential,
-      mpesaPaybill: current.mpesaPaybill || current.darajaShortcode,
-    }) }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["settings"] }),
-  });
-
-  return (
-    <div className="card space-y-3">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h2 className="font-semibold">Safaricom Daraja / M-Pesa</h2>
-        </div>
-        <span className={`text-xs font-semibold uppercase ${status.stkReady ? "text-emerald-700" : "text-amber-600"}`}>
-          {status.stkReady ? "STK ready" : "Not connected"}
-        </span>
-      </div>
-      <div className="grid gap-3 sm:grid-cols-2">
-        <div>
-          <label>Environment</label>
-          <MteSelect
-            aria-label="Daraja environment"
-            value={current.darajaEnv || "sandbox"}
-            onChange={(v) => set("darajaEnv", v)}
-            allowEmpty={false}
-            options={[
-              { value: "sandbox", label: "Sandbox" },
-              { value: "production", label: "Production" },
-            ]}
-          />
-        </div>
-        <div>
-          <label>Shortcode type</label>
-          <MteSelect
-            aria-label="Shortcode type"
-            value={current.darajaType || "PAYBILL"}
-            onChange={(v) => set("darajaType", v)}
-            allowEmpty={false}
-            options={[
-              { value: "PAYBILL", label: "Paybill" },
-              { value: "TILL", label: "Till / Buy goods" },
-            ]}
-          />
-        </div>
-        <div>
-          <label>Business shortcode</label>
-          <input value={current.darajaShortcode || ""} onChange={(e) => set("darajaShortcode", e.target.value)} placeholder="Paybill or till" />
-        </div>
-        <div>
-          <label>Till number if different</label>
-          <input value={current.darajaPartyB || ""} onChange={(e) => set("darajaPartyB", e.target.value)} placeholder="Optional Party B" />
-        </div>
-        <div className="sm:col-span-2">
-          <label>Public callback URL</label>
-          <input
-            value={current.darajaCallbackUrl || ""}
-            onChange={(e) => set("darajaCallbackUrl", e.target.value)}
-            placeholder={typeof window !== "undefined" ? window.location.origin : "https://erp.company.com"}
-          />
-        </div>
-        <div>
-          <label>Consumer key {status.consumerKeySet ? "· saved" : ""}</label>
-          <input type="password" autoComplete="off" value={current.darajaConsumerKey || ""} onChange={(e) => set("darajaConsumerKey", e.target.value)} placeholder={status.consumerKeySet ? "Leave blank to keep" : ""} />
-        </div>
-        <div>
-          <label>Consumer secret {status.consumerSecretSet ? "· saved" : ""}</label>
-          <input type="password" autoComplete="off" value={current.darajaConsumerSecret || ""} onChange={(e) => set("darajaConsumerSecret", e.target.value)} placeholder={status.consumerSecretSet ? "Leave blank to keep" : ""} />
-        </div>
-        <div className="sm:col-span-2">
-          <label>Lipa Na M-Pesa passkey {status.passkeySet ? "· saved" : ""}</label>
-          <input type="password" autoComplete="off" value={current.darajaPasskey || ""} onChange={(e) => set("darajaPasskey", e.target.value)} placeholder={status.passkeySet ? "Leave blank to keep" : ""} />
-        </div>
-        <div>
-          <label>Initiator name</label>
-          <input value={current.darajaInitiator || ""} onChange={(e) => set("darajaInitiator", e.target.value)} placeholder="For balance, reverse, B2C" />
-        </div>
-        <div>
-          <label>Security credential {status.securityCredentialSet ? "· saved" : ""}</label>
-          <input type="password" autoComplete="off" value={current.darajaSecurityCredential || ""} onChange={(e) => set("darajaSecurityCredential", e.target.value)} placeholder={status.securityCredentialSet ? "Leave blank to keep" : "Encrypted initiator password"} />
-        </div>
-      </div>
-      {save.error && <p className="text-sm text-red-600">{(save.error as Error).message}</p>}
-      {test.error && <p className="text-sm text-red-600">{(test.error as Error).message}</p>}
-      {register.error && <p className="text-sm text-red-600">{(register.error as Error).message}</p>}
-      {test.data && <p className="text-sm text-emerald-700">Connected to Daraja {String((test.data as any).env)}.</p>}
-      {register.data && <p className="text-sm text-emerald-700">Paybill confirmation URLs registered.</p>}
-      <div className="flex flex-wrap justify-end gap-2">
-        <button type="button" className="btn-ghost" disabled={test.isPending} onClick={() => test.mutate()}>Test connection</button>
-        <button type="button" className="btn-ghost" disabled={register.isPending} onClick={() => register.mutate()}>Register paybill URLs</button>
-        <button className="btn-gold" disabled={save.isPending} onClick={() => save.mutate()}>Save M-Pesa</button>
-      </div>
-    </div>
   );
 }
 
