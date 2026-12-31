@@ -7,6 +7,8 @@ COPY apps/web/package.json apps/web/
 COPY apps/api/package.json apps/api/
 RUN npm ci
 COPY apps/web apps/web
+ARG VITE_DEMO_LOGIN_CHIPS=false
+ENV VITE_DEMO_LOGIN_CHIPS=$VITE_DEMO_LOGIN_CHIPS
 RUN npm run build -w web
 
 FROM nginx:1.27-alpine

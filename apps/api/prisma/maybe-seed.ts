@@ -27,11 +27,19 @@ if ((await prisma.notice.count()) === 0) {
   }
 }
 
+const production = process.env.SEED_MODE === "production";
+
 if (n > 0) {
   const { ensureCompany } = await import("../src/lib/sequence.js");
   await ensureCompany();
   const { syncCoaCatalog } = await import("../src/lib/sync-coa.js");
   await syncCoaCatalog();
+
+  if (production) {
+    await prisma.$disconnect();
+    console.log(`Database already has ${n} users (production mode — no demo patches).`);
+    process.exit(0);
+  }
 
   const pos = await prisma.purchaseOrder.count();
   if (pos === 0) {

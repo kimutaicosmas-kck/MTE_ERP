@@ -28,6 +28,11 @@ services:
       MTE_ENFORCE_SECRETS: "1"
       LOAD_TEST_KEY: ""
       PORT: "4000"
+      SEED_MODE: ${SEED_MODE:-production}
+      INITIAL_ADMIN_EMAIL: ${INITIAL_ADMIN_EMAIL:-}
+      INITIAL_ADMIN_PASSWORD: ${INITIAL_ADMIN_PASSWORD:-}
+      INITIAL_ADMIN_NAME: ${INITIAL_ADMIN_NAME:-}
+      COMPANY_NAME: ${COMPANY_NAME:-}
 
   worker:
     container_name: mte-prod-worker
@@ -40,6 +45,9 @@ services:
   web:
     container_name: mte-prod-web
     ports: !reset []
+    build:
+      args:
+        VITE_DEMO_LOGIN_CHIPS: "false"
 
   caddy:
     image: caddy:2-alpine

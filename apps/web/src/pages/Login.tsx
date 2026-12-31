@@ -18,6 +18,10 @@ import { useAuth } from "../lib/auth";
 import { api } from "../lib/api";
 import { loginPayload } from "../lib/validate";
 
+/** Shown only in Vite dev or when built with VITE_DEMO_LOGIN_CHIPS=true (demo server). */
+const showDemoLoginChips =
+  import.meta.env.DEV || import.meta.env.VITE_DEMO_LOGIN_CHIPS === "true";
+
 const demos = [
   { email: "superadmin@mte.local", role: "Super Admin" },
   { email: "admin@mte.local", role: "Admin" },
@@ -314,7 +318,7 @@ export function Login() {
             </div>
           </form>
 
-          {mode === "login" && (
+          {mode === "login" && showDemoLoginChips && (
             <div className="login-demo">
               <p className="login-demo-label">Quick access · demo accounts</p>
               <div className="login-demo-grid">

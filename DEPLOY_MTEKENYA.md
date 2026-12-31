@@ -37,6 +37,11 @@ MYSQL_DATABASE=mte_erp
 MYSQL_USER=mte
 MYSQL_PASSWORD=$DB
 MYSQL_ROOT_PASSWORD=$ROOT
+SEED_MODE=production
+INITIAL_ADMIN_EMAIL=you@yourcompany.co.ke
+INITIAL_ADMIN_PASSWORD=YourStrongPasswordHere
+INITIAL_ADMIN_NAME=Your Full Name
+COMPANY_NAME=MTE Kenya
 EOF
 chmod 600 .env.production
 ```
@@ -69,7 +74,26 @@ When DNS is live:
 curl -s https://mtekenya.co.ke/api/health
 ```
 
-Open **https://mtekenya.co.ke** — `superadmin@mte.local` / `Mte@2026` (change after go-live).
+Open **https://mtekenya.co.ke** and sign in with **`INITIAL_ADMIN_EMAIL`** / **`INITIAL_ADMIN_PASSWORD`** from `.env.production`.
+
+Production seed creates **no demo data** (no sample parts, orders, or staff). Only one **Super Admin**, chart of accounts, and company settings.
+
+### Remove demo data (already deployed with old seed)
+
+If the database was seeded with demo users (`@mte.local` / `Mte@2026`), wipe and bootstrap cleanly:
+
+```bash
+cd ~/MTE_ERP
+nano .env.production   # set SEED_MODE=production + INITIAL_ADMIN_* + COMPANY_NAME
+docker compose -p mte-prod \
+  -f docker-compose.yml -f docker-compose.production.yml \
+  --env-file .env.production down -v
+docker compose -p mte-prod \
+  -f docker-compose.yml -f docker-compose.production.yml \
+  --env-file .env.production up -d --build
+```
+
+**Warning:** `down -v` deletes all MySQL data. Take a backup first if you need anything from the old DB.
 
 ---
 

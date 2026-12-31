@@ -3,7 +3,113 @@ import bcrypt from "bcryptjs";
 
 const prisma = new PrismaClient();
 
+const STANDARD_ACCOUNTS = [
+  ["1000", "Cash on hand", "ASSET"],
+  ["1010", "M-Pesa", "ASSET"],
+  ["1020", "Bank - KCB", "ASSET"],
+  ["1100", "Accounts receivable", "ASSET"],
+  ["1200", "Inventory", "ASSET"],
+  ["2000", "Accounts payable", "LIABILITY"],
+  ["2100", "VAT output", "LIABILITY"],
+  ["2110", "VAT input", "ASSET"],
+  ["3000", "Capital", "EQUITY"],
+  ["4000", "Sales revenue", "INCOME"],
+  ["5000", "Cost of goods sold", "COGS"],
+  ["6000", "Operating expenses", "EXPENSE"],
+  ["6100", "Salaries", "EXPENSE"],
+  ["2200", "PAYE payable", "LIABILITY"],
+  ["2210", "Statutory payable", "LIABILITY"],
+] as const;
+
+async function seedStandardAccounts() {
+  for (const [code, name, type] of STANDARD_ACCOUNTS) {
+    await prisma.account.upsert({
+      where: { code },
+      create: { code, name, type },
+      update: { name, type },
+    });
+  }
+}
+
+async function seedBankAccounts() {
+  await prisma.bankAccount.createMany({
+    data: [
+      { code: "KCB", name: "KCB current" },
+      { code: "MPESA", name: "M-Pesa till" },
+    ],
+    skipDuplicates: true,
+  });
+}
+
+async function finishBootstrap(logLine: string) {
+  const { ensureCompany } = await import("../src/lib/sequence.js");
+  await ensureCompany();
+  const { syncCoaCatalog } = await import("../src/lib/sync-coa.js");
+  await syncCoaCatalog();
+  console.log(logLine);
+}
+
+/** Empty DB for go-live: one super admin (from env) + chart of accounts, no demo transactions. */
+export async function runProductionSeed() {
+  const email = process.env.INITIAL_ADMIN_EMAIL?.trim().toLowerCase();
+  const password = process.env.INITIAL_ADMIN_PASSWORD ?? "";
+  const name = process.env.INITIAL_ADMIN_NAME?.trim() || "Super Admin";
+  const companyName = process.env.COMPANY_NAME?.trim() || "MTE Kenya";
+
+  if (!email || !password) {
+    throw new Error(
+      "Set INITIAL_ADMIN_EMAIL and INITIAL_ADMIN_PASSWORD in .env.production (SEED_MODE=production).",
+    );
+  }
+  if (password.length < 8) {
+    throw new Error("INITIAL_ADMIN_PASSWORD must be at least 8 characters.");
+  }
+
+  const passwordHash = await bcrypt.hash(password, 10);
+  const superAdmin = await prisma.user.create({
+    data: {
+      name,
+      email,
+      passwordHash,
+      role: "SUPER_ADMIN",
+      department: "Administration",
+    },
+  });
+
+  await seedStandardAccounts();
+  await seedBankAccounts();
+
+  const { ensureCompany } = await import("../src/lib/sequence.js");
+  await ensureCompany();
+  await prisma.setting.update({
+    where: { id: "default" },
+    data: { companyName, legalName: companyName },
+  });
+
+  const { syncCoaCatalog } = await import("../src/lib/sync-coa.js");
+  await syncCoaCatalog();
+
+  await prisma.notice.create({
+    data: {
+      userId: superAdmin.id,
+      title: "Welcome to MTE ERP",
+      body: "Your production database is empty. Add staff under HR, parts under Inventory, and customers under Sales.",
+      url: "/",
+    },
+  });
+
+  console.log(`Production bootstrap complete. Super Admin: ${email} (password from INITIAL_ADMIN_PASSWORD only — not stored in logs).`);
+}
+
 export async function runSeed() {
+  if (process.env.SEED_MODE === "production") {
+    await runProductionSeed();
+    return;
+  }
+  await runDemoSeed();
+}
+
+async function runDemoSeed() {
   const passwordHash = await bcrypt.hash("Mte@2026", 10);
 
   const [superAdmin, admin, sales, sales2, warehouse, finance] = await Promise.all([
@@ -27,30 +133,7 @@ export async function runSeed() {
     }),
   ]);
 
-  const accounts = [
-    ["1000", "Cash on hand", "ASSET"],
-    ["1010", "M-Pesa", "ASSET"],
-    ["1020", "Bank - KCB", "ASSET"],
-    ["1100", "Accounts receivable", "ASSET"],
-    ["1200", "Inventory", "ASSET"],
-    ["2000", "Accounts payable", "LIABILITY"],
-    ["2100", "VAT output", "LIABILITY"],
-    ["2110", "VAT input", "ASSET"],
-    ["3000", "Capital", "EQUITY"],
-    ["4000", "Sales revenue", "INCOME"],
-    ["5000", "Cost of goods sold", "COGS"],
-    ["6000", "Operating expenses", "EXPENSE"],
-    ["6100", "Salaries", "EXPENSE"],
-    ["2200", "PAYE payable", "LIABILITY"],
-    ["2210", "Statutory payable", "LIABILITY"],
-  ] as const;
-  for (const [code, name, type] of accounts) {
-    await prisma.account.upsert({
-      where: { code },
-      create: { code, name, type },
-      update: { name, type },
-    });
-  }
+  await seedStandardAccounts();
 
   await prisma.journal.create({
     data: {
@@ -261,19 +344,9 @@ export async function runSeed() {
     ],
   });
 
-  await prisma.bankAccount.createMany({
-    data: [
-      { code: "KCB", name: "KCB current" },
-      { code: "MPESA", name: "M-Pesa till" },
-    ],
-  });
+  await seedBankAccounts();
 
-  const { ensureCompany } = await import("../src/lib/sequence.js");
-  await ensureCompany();
-  const { syncCoaCatalog } = await import("../src/lib/sync-coa.js");
-  await syncCoaCatalog();
-
-  console.log("Seeded MTE ERP. Super Admin: Cosmas Kimutai. Demo password for all users: Mte@2026");
+  await finishBootstrap("Seeded MTE ERP demo. All demo users password: Mte@2026");
 }
 
 const invokedDirectly = Boolean(process.argv[1]?.replace(/\\/g, "/").endsWith("prisma/seed.ts"));
