@@ -30,8 +30,8 @@ export function SidebarModuleNav({
   const { open, setOpen } = useExclusiveDropdown(`sidebar-${module}`);
 
   useEffect(() => {
-    if (inModule) setOpen(true);
-  }, [inModule]);
+    if (inModule) queueMicrotask(() => setOpen(true));
+  }, [inModule, setOpen]);
 
   if (FLAT_SIDEBAR_MODULES.has(module) || children.length === 0) {
     return (

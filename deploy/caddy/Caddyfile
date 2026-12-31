@@ -1,0 +1,8 @@
+{
+	email admin@mtekenya.co.ke
+}
+
+mtekenya.co.ke, www.mtekenya.co.ke {
+	encode gzip
+	reverse_proxy web:80
+}

@@ -179,7 +179,7 @@ model Order {
   priority         String    @default("NORMAL")
   tracking         String?
   lpo              String?
-  notes            String?
+  notes            String?   @db.Text
   vatRate          Float     @default(0.16)
   invoiceNumber    String?   @unique
   currency         String    @default("KES")

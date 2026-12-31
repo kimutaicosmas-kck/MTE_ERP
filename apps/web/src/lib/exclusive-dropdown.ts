@@ -23,7 +23,9 @@ export function useExclusiveDropdown(id: string) {
   const setOpen = useCallback((next: boolean | ((prev: boolean) => boolean)) => {
     setOpenRaw((prev) => {
       const value = typeof next === "function" ? next(prev) : next;
-      if (value) notifyExclusiveDropdownOpen(id);
+      if (value && !prev) {
+        queueMicrotask(() => notifyExclusiveDropdownOpen(id));
+      }
       return value;
     });
   }, [id]);

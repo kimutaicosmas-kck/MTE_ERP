@@ -1,0 +1,61 @@
+# Production: https://mtekenya.co.ke
+#   docker compose -p mte-prod \
+#     -f docker-compose.yml -f docker-compose.production.yml \
+#     --env-file .env.production up -d --build
+
+services:
+  mysql:
+    container_name: mte-prod-mysql
+    environment:
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-mte_erp}
+      MYSQL_USER: ${MYSQL_USER:-mte}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?set MYSQL_PASSWORD in .env.production}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?set MYSQL_ROOT_PASSWORD in .env.production}
+    ports: !reset []
+
+  redis:
+    container_name: mte-prod-redis
+
+  api:
+    container_name: mte-prod-api
+    ports: !reset []
+    environment:
+      DATABASE_URL: mysql://${MYSQL_USER}:${MYSQL_PASSWORD}@mysql:3306/${MYSQL_DATABASE:-mte_erp}?connection_limit=25
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env.production}
+      REDIS_URL: redis://redis:6379
+      PUBLIC_APP_URL: ${PUBLIC_APP_URL}
+      CORS_ORIGINS: ${CORS_ORIGINS}
+      MTE_ENFORCE_SECRETS: "1"
+      LOAD_TEST_KEY: ""
+      PORT: "4000"
+
+  worker:
+    container_name: mte-prod-worker
+    environment:
+      DATABASE_URL: mysql://${MYSQL_USER}:${MYSQL_PASSWORD}@mysql:3306/${MYSQL_DATABASE:-mte_erp}?connection_limit=10
+      JWT_SECRET: ${JWT_SECRET}
+      REDIS_URL: redis://redis:6379
+      SKIP_DB_SETUP: "1"
+
+  web:
+    container_name: mte-prod-web
+    ports: !reset []
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: mte-prod-caddy
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      web:
+        condition: service_started
+
+volumes:
+  caddy_data:
+  caddy_config:
