@@ -44,8 +44,8 @@ export function Login() {
   const nav = useNavigate();
   const loc = useLocation();
   const [mode, setMode] = useState<Mode>("login");
-  const [email, setEmail] = useState("superadmin@mte.local");
-  const [password, setPassword] = useState("Mte@2026");
+  const [email, setEmail] = useState(showDemoLoginChips ? "superadmin@mte.local" : "");
+  const [password, setPassword] = useState(showDemoLoginChips ? "Mte@2026" : "");
   const [showPass, setShowPass] = useState(false);
   const [code, setCode] = useState("");
   const [ticket, setTicket] = useState("");
@@ -216,7 +216,7 @@ export function Login() {
                     onChange={(e) => setEmail(e.target.value.slice(0, 120))}
                     type="email"
                     autoComplete="username"
-                    placeholder="you@company.com"
+                    placeholder="Enter your email"
                     required
                     maxLength={120}
                     className="login-input"
