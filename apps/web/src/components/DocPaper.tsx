@@ -1,4 +1,5 @@
 import { addDays, DOC_PALETTE, docKes, docMoney, type DocModel } from "../lib/doc-style";
+import { publicLogoUrl } from "../lib/company-brand";
 import { computeVatTotals } from "../lib/vat-totals";
 
 const DEFAULT_TAGLINE =
@@ -18,13 +19,7 @@ export function DocPaper({ doc }: { doc: DocModel }) {
   const afterDiscount = Math.max(0, net - discountAmt);
   const vatRate = doc.vatRate ?? 0.16;
   const { vat, gross: payable } = computeVatTotals(afterDiscount, vatRate);
-  const initials = (doc.companyName || "MTE")
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 3)
-    .map((w) => w[0])
-    .join("")
-    .toUpperCase();
+  const logoSrc = publicLogoUrl(doc.logoUrl);
   const validUntil = doc.validDays ? addDays(doc.date, doc.validDays) : doc.date;
   const prepared = doc.salesperson || "—";
   const contact = [doc.companyPhone ? `Tel: ${doc.companyPhone}` : null, doc.companyEmail ? `Email: ${doc.companyEmail}` : null]
@@ -61,11 +56,16 @@ export function DocPaper({ doc }: { doc: DocModel }) {
   return (
     <article
       className={`doc-paper is-${doc.kind}`}
-      style={{ ["--doc-ink" as string]: pal.ink, ["--doc-soft" as string]: pal.soft, ["--doc-dark" as string]: pal.dark }}
+      style={{
+        ["--doc-ink" as string]: pal.ink,
+        ["--doc-soft" as string]: pal.soft,
+        ["--doc-dark" as string]: pal.dark,
+        ["--doc-logo-url" as string]: `url("${logoSrc}")`,
+      }}
     >
       <header className="suite-doc-head">
         <div className="suite-doc-brand">
-          <span className="suite-doc-mark">{initials || "M"}</span>
+          <img className="suite-doc-logo" src={logoSrc} alt="" />
           <div>
             <h1>{doc.companyName || "MTE ERP"}</h1>
             {contact ? <p className="suite-doc-contact">{contact}</p> : null}
@@ -74,11 +74,12 @@ export function DocPaper({ doc }: { doc: DocModel }) {
         <div className="suite-doc-badge">{pal.badge}</div>
       </header>
 
-      {(doc.paybill || doc.account) && (
+      {(doc.paybill || doc.account || doc.till) && (
         <section className="suite-doc-mpesa">
           <strong>LIPA NA MPESA</strong>
-          <p>PAYBILL NUMBER: {doc.paybill || "—"}</p>
-          <p>ACC. NO: {doc.account || "—"}</p>
+          {doc.paybill ? <p>PAYBILL NUMBER: {doc.paybill}</p> : null}
+          {doc.account ? <p>ACC. NO: {doc.account}</p> : null}
+          {doc.till ? <p>TILL NUMBER: {doc.till}</p> : null}
           <p>B/S NAME: {doc.companyName}</p>
         </section>
       )}

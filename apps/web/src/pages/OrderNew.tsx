@@ -127,6 +127,8 @@ export function OrderNew() {
     companyAddress: company.address,
     paybill: company.mpesaPaybill,
     account: company.mpesaAccount,
+    till: company.mpesaTill,
+    logoUrl: company.logoUrl,
     status: saveAsQuote ? "DRAFT" : "CONFIRMED",
     intro: intro || (saveAsQuote ? "Please quote the following goods" : "Please supply the following goods"),
     validDays: saveAsQuote ? validDays : undefined,

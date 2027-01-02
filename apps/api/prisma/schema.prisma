@@ -587,6 +587,8 @@ model Setting {
   invoicePrefix  String  @default("")
   mpesaPaybill   String?
   mpesaAccount   String?
+  mpesaTill      String?
+  logoUrl        String?
   darajaEnv                String  @default("sandbox")
   darajaConsumerKey        String?
   darajaConsumerSecret     String? @db.Text

@@ -1,4 +1,5 @@
 import { prisma } from "./prisma.js";
+import { requiresMpesaReference } from "./payment-method.js";
 import { recordActivity } from "./activity.js";
 import { refreshInvoiceStatus } from "./invoice.js";
 import { postPayment } from "./ledger.js";
@@ -31,7 +32,7 @@ export async function applyInvoicePayment(input: {
   }
   const method = String(input.method || "CASH");
   const reference = input.reference ? String(input.reference).trim() : null;
-  if (method === "MPESA" && !reference) {
+  if (requiresMpesaReference(method) && !reference) {
     throw Object.assign(new Error("M-Pesa reference required"), { status: 400 });
   }
   const paidAt = input.paidAt && !Number.isNaN(+input.paidAt) ? input.paidAt : new Date();

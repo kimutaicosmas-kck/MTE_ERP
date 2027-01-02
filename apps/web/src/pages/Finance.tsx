@@ -1063,7 +1063,8 @@ function MoneyModal({
                 allowEmpty={false}
                 options={[
                   { value: "CASH", label: "Cash" },
-                  { value: "MPESA", label: "M-Pesa" },
+                  { value: "MPESA_PAYBILL", label: "M-Pesa Paybill" },
+                  { value: "MPESA_TILL", label: "M-Pesa Till" },
                   { value: "BANK", label: "Bank" },
                 ]}
               />

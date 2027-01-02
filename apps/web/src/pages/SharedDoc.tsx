@@ -43,6 +43,8 @@ export function SharedDoc() {
     companyAddress: d.company?.address,
     paybill: d.company?.mpesaPaybill,
     account: d.company?.mpesaAccount,
+    till: d.company?.mpesaTill,
+    logoUrl: d.company?.logoUrl,
     status: d.status,
     intro: d.intro,
     validDays: d.validDays,

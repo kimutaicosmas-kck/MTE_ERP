@@ -7,6 +7,7 @@ import { queueApproval } from "../lib/approval-request.js";
 import { canBypassApproval } from "../lib/auth.js";
 import { roles, moduleAccess } from "../middleware/auth.js";
 import { ROLE_MODULES, publicUser } from "../lib/access.js";
+import { companyFromSetting } from "../lib/company-brand.js";
 import { ensureCompany, ensureCustomerNumbers, nextCustomerNumber } from "../lib/sequence.js";
 import { buildCustomerStatementPdf } from "../lib/pdf.js";
 import { cacheDel, destroyUserSessions } from "../lib/redis.js";
@@ -154,15 +155,7 @@ directoryRouter.get("/customers/:id/statement.pdf", moduleAccess("customers", "s
     invoiced: Math.round(invoiced * 100) / 100,
     paid: Math.round(paid * 100) / 100,
     lines,
-    company: {
-      name: setting.companyName,
-      legalName: setting.legalName,
-      phone: setting.phone,
-      email: setting.email,
-      address: setting.address,
-      mpesaPaybill: setting.mpesaPaybill,
-      mpesaAccount: setting.mpesaAccount,
-    },
+    company: companyFromSetting(setting),
   });
   const slug = c.name.replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "").toLowerCase() || "customer";
   res.setHeader("Content-Type", "application/pdf");

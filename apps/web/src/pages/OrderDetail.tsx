@@ -65,6 +65,8 @@ export function OrderDetail() {
       companyAddress: company.address,
       paybill: company.mpesaPaybill,
       account: company.mpesaAccount,
+      till: company.mpesaTill,
+      logoUrl: company.logoUrl,
       status: o.status,
       intro: o.style?.intro || o.notes,
       validDays: o.style?.validDays,

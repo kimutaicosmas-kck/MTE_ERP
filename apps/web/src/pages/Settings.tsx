@@ -4,6 +4,7 @@ import { ConfirmDialog, MteSelect, PageHeader, mapSelectOptions, useQueryState }
 import { Link } from "react-router-dom";
 import { canModule } from "../lib/access";
 import { api, getToken } from "../lib/api";
+import { publicLogoUrl } from "../lib/company-brand";
 import { useAuth } from "../lib/auth";
 import { AccountPanel } from "./Profile";
 
@@ -91,6 +92,69 @@ function CompanySettings() {
         {save.error && <p className="text-sm text-red-600">{(save.error as Error).message}</p>}
         <div className="sm:col-span-2 flex justify-end">
           <button className="btn-gold" disabled={save.isPending} onClick={() => save.mutate()}>Save company</button>
+        </div>
+      </div>
+
+      <div className="card grid gap-3 sm:grid-cols-2">
+        <div className="sm:col-span-2">
+          <h2 className="font-semibold">Brand &amp; logo</h2>
+          <p className="text-sm text-stone-600 mt-1">Shown on quotations, orders, invoices, PDFs, and shared links.</p>
+        </div>
+        <div className="sm:col-span-2 flex flex-wrap items-center gap-4">
+          <img
+            src={publicLogoUrl(current.logoUrl)}
+            alt="Company logo"
+            className="h-14 w-auto max-w-[10rem] object-contain rounded border border-stone-200 bg-white p-1"
+          />
+          <label className="btn-ghost cursor-pointer">
+            Upload logo
+            <input
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              className="sr-only"
+              onChange={async (e) => {
+                const file = e.target.files?.[0];
+                if (!file) return;
+                if (file.size > 4 * 1024 * 1024) {
+                  alert("Logo must be under 4 MB");
+                  return;
+                }
+                const data = await new Promise<string>((resolve, reject) => {
+                  const r = new FileReader();
+                  r.onload = () => resolve(String(r.result));
+                  r.onerror = () => reject(new Error("Could not read file"));
+                  r.readAsDataURL(file);
+                });
+                const r = await api<{ logoUrl: string }>("/api/settings/logo", {
+                  method: "POST",
+                  body: JSON.stringify({ data, name: file.name }),
+                });
+                setForm({ ...current, logoUrl: r.logoUrl });
+                qc.invalidateQueries({ queryKey: ["settings"] });
+                e.target.value = "";
+              }}
+            />
+          </label>
+        </div>
+      </div>
+
+      <div className="card grid gap-3 sm:grid-cols-2">
+        <div className="sm:col-span-2">
+          <h2 className="font-semibold">M-Pesa payment details</h2>
+          <p className="text-sm text-stone-600 mt-1">Printed on customer documents and PDFs.</p>
+        </div>
+        {([
+          ["mpesaPaybill", "Paybill number"],
+          ["mpesaAccount", "Paybill account no."],
+          ["mpesaTill", "Till number"],
+        ] as const).map(([k, label]) => (
+          <div key={k}>
+            <label>{label}</label>
+            <input value={current[k] || ""} onChange={(e) => set(k, e.target.value)} placeholder="—" />
+          </div>
+        ))}
+        <div className="sm:col-span-2 flex justify-end">
+          <button className="btn-gold" disabled={save.isPending} onClick={() => save.mutate()}>Save payment details</button>
         </div>
       </div>
 

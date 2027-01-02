@@ -1,4 +1,5 @@
 import { prisma } from "./prisma.js";
+import { isMpesaPaymentMethod } from "./payment-method.js";
 import { computeVatTotals, sumSaleLines } from "./vat-totals.js";
 
 async function accountId(code: string) {
@@ -95,7 +96,7 @@ export async function postSale(order: {
 }
 
 export function cashAccountForMethod(method: string) {
-  if (method === "MPESA") return "1010";
+  if (isMpesaPaymentMethod(method)) return "1010";
   if (method === "BANK" || method === "CHEQUE") return "1020";
   return "1000";
 }
@@ -202,7 +203,7 @@ export async function postVendorPayment(input: {
   amount: number;
   userId?: string;
 }) {
-  const cashCode = input.method === "MPESA" ? "1010" : input.method === "BANK" ? "1020" : "1000";
+  const cashCode = isMpesaPaymentMethod(input.method) ? "1010" : input.method === "BANK" ? "1020" : "1000";
   return postJournal({
     memo: `Vendor payment ${input.number} ${input.method}`,
     source: "AP_PAY",

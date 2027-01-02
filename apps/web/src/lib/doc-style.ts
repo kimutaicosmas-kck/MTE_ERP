@@ -27,6 +27,8 @@ export type DocModel = {
   companyTagline?: string;
   paybill?: string;
   account?: string;
+  till?: string;
+  logoUrl?: string;
   intro?: string;
   validDays?: number;
   lpo?: string;

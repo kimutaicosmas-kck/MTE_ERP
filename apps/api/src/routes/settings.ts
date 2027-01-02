@@ -1,6 +1,9 @@
 import { Router } from "express";
+import { mkdir, writeFile } from "fs/promises";
+import { join } from "path";
 import { prisma } from "../lib/prisma.js";
 import { audit } from "../lib/audit.js";
+import { publicLogoUrl } from "../lib/company-brand.js";
 import { ensureCompany } from "../lib/sequence.js";
 import { moduleAccess } from "../middleware/auth.js";
 import { darajaStatus } from "../lib/daraja.js";
@@ -26,6 +29,7 @@ function publicSetting(setting: any, branches: unknown) {
   } = setting;
   return {
     ...safe,
+    logoUrl: publicLogoUrl(safe.logoUrl),
     branches,
     daraja: darajaStatus(setting),
     openaiKeySet: Boolean(openaiApiKey?.trim() || process.env.OPENAI_API_KEY),
@@ -54,6 +58,8 @@ settingsRouter.patch("/", moduleAccess("settings"), async (req, res) => {
       invoicePrefix: req.body.invoicePrefix ?? undefined,
       mpesaPaybill: req.body.mpesaPaybill ?? undefined,
       mpesaAccount: req.body.mpesaAccount ?? undefined,
+      mpesaTill: req.body.mpesaTill ?? undefined,
+      logoUrl: req.body.logoUrl ?? undefined,
       darajaEnv: req.body.darajaEnv ?? undefined,
       darajaType: req.body.darajaType ?? undefined,
       darajaShortcode: req.body.darajaShortcode ?? undefined,
@@ -77,6 +83,25 @@ settingsRouter.patch("/", moduleAccess("settings"), async (req, res) => {
   const fresh = await prisma.setting.findUnique({ where: { id: "default" } });
   const branches = await prisma.branch.findMany({ orderBy: { name: "asc" } });
   res.json(publicSetting(fresh, branches));
+});
+
+settingsRouter.post("/logo", moduleAccess("settings"), async (req, res) => {
+  const data = String(req.body.data || "");
+  const name = String(req.body.name || "logo.jpg");
+  if (!data.startsWith("data:image/")) return res.status(400).json({ error: "Image file required" });
+  const raw = data.split(",")[1];
+  if (!raw) return res.status(400).json({ error: "Image file required" });
+  const buf = Buffer.from(raw, "base64");
+  if (buf.length > 4 * 1024 * 1024) return res.status(400).json({ error: "Logo must be under 4 MB" });
+  const ext = name.toLowerCase().endsWith(".png") || data.startsWith("data:image/png") ? "png" : "jpg";
+  const dir = join(process.cwd(), "uploads", "brand");
+  await mkdir(dir, { recursive: true });
+  const file = `company-logo-${Date.now()}.${ext}`;
+  await writeFile(join(dir, file), buf);
+  const logoUrl = `/uploads/brand/${file}`;
+  const next = await prisma.setting.update({ where: { id: "default" }, data: { logoUrl } });
+  await audit(req, { entity: "Setting", entityId: next.id, action: "UPDATE_LOGO" });
+  res.json({ logoUrl: publicLogoUrl(next.logoUrl) });
 });
 
 settingsRouter.get("/branches", async (_req, res) => {

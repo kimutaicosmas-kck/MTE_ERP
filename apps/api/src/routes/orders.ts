@@ -10,6 +10,8 @@ import { emit } from "../lib/webhooks.js";
 import { canAccessOrder, hideMoneyForSales, ownOrderWhere } from "../lib/roles.js";
 import { canModule } from "../lib/access.js";
 import { moduleAccess } from "../middleware/auth.js";
+import { companyFromSetting } from "../lib/company-brand.js";
+import { requiresMpesaReference } from "../lib/payment-method.js";
 import { buildOrderPdf, deliveryNumber, documentSlug } from "../lib/pdf.js";
 import { ensureCompany, formatSaleNumber, nextOrderNumber, withUniqueNumber } from "../lib/sequence.js";
 import { issueInvoiceForOrder, refreshInvoiceStatus } from "../lib/invoice.js";
@@ -131,15 +133,7 @@ ordersRouter.get("/:id/pdf/:kind", async (req, res) => {
     validDays: style.validDays,
     customer: order.customer,
     salesperson: order.salesperson,
-    company: {
-      name: setting.companyName,
-      legalName: setting.legalName,
-      phone: setting.phone,
-      email: setting.email,
-      address: setting.address,
-      mpesaPaybill: setting.mpesaPaybill,
-      mpesaAccount: setting.mpesaAccount,
-    },
+    company: companyFromSetting(setting),
     lines: order.lines.map((line) => ({
       sku: line.part.sku,
       name: line.part.name,
@@ -720,7 +714,7 @@ ordersRouter.post("/:id/payments", moduleAccess("finance"), async (req, res) => 
   const method = String(req.body.method || "CASH");
   const reference = req.body.reference ? String(req.body.reference) : null;
   if (!amount || amount <= 0) return res.status(400).json({ error: "Amount required" });
-  if (method === "MPESA" && !reference) return res.status(400).json({ error: "M-Pesa reference required" });
+  if (requiresMpesaReference(method) && !reference) return res.status(400).json({ error: "M-Pesa reference required" });
 
   const pay = await prisma.payment.create({
     data: { orderId: order.id, method, amount, reference, userId: req.user!.id },

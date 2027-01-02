@@ -3,6 +3,7 @@ import { Search, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Modal, MteSelect } from "./ui";
 import { api, money } from "../lib/api";
+import { CUSTOMER_PAYMENT_METHODS, isMpesaPaymentMethod } from "../lib/payment-methods";
 
 export type PayableInvoice = {
   id: string;
@@ -94,14 +95,14 @@ export function RecordPaymentModal({ invoices, onClose }: { invoices: PayableInv
     e.preventDefault();
     setTouched(true);
     if (!selected.size || !method || !amountOk) return;
-    if (method === "MPESA" && !reference.trim()) return;
+    if (isMpesaPaymentMethod(method) && !reference.trim()) return;
     save.mutate();
   };
 
   const invoiceErr = touched && selected.size === 0;
   const methodErr = touched && !method;
   const amountErr = touched && selected.size > 0 && !amountOk;
-  const refErr = touched && method === "MPESA" && !reference.trim();
+  const refErr = touched && isMpesaPaymentMethod(method) && !reference.trim();
 
   return (
     <Modal wide onClose={onClose} className="pay-record-modal">
@@ -126,12 +127,7 @@ export function RecordPaymentModal({ invoices, onClose }: { invoices: PayableInv
               onChange={setMethod}
               placeholder="Select method…"
               allowEmpty
-              options={[
-                { value: "CASH", label: "Cash" },
-                { value: "BANK", label: "Bank transfer" },
-                { value: "MPESA", label: "M-Pesa" },
-                { value: "CHEQUE", label: "Cheque" },
-              ]}
+              options={CUSTOMER_PAYMENT_METHODS.map((m) => ({ value: m.value, label: m.label }))}
             />
           </label>
         </div>
@@ -177,13 +173,13 @@ export function RecordPaymentModal({ invoices, onClose }: { invoices: PayableInv
         </p>
 
         <label className="pay-record-field">
-          <span>Reference{method === "MPESA" ? " *" : ""}</span>
+          <span>Reference{isMpesaPaymentMethod(method) ? " *" : ""}</span>
           <input
             value={reference}
             onChange={(e) => setReference(e.target.value)}
-            placeholder={method === "MPESA" ? "M-Pesa receipt code" : "Bank ref / cheque no."}
+            placeholder={isMpesaPaymentMethod(method) ? "M-Pesa receipt code" : "Bank ref / cheque no."}
             autoComplete="off"
-            required={method === "MPESA"}
+            required={isMpesaPaymentMethod(method)}
           />
         </label>
 

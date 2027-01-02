@@ -1,4 +1,5 @@
 import PDFDocument from "pdfkit";
+import { resolveLogoPath } from "./company-brand.js";
 
 const BLACK = "#111111";
 const GRAY = "#555555";
@@ -37,6 +38,8 @@ export type OrderPdfInput = {
     address?: string | null;
     mpesaPaybill?: string | null;
     mpesaAccount?: string | null;
+    mpesaTill?: string | null;
+    logoUrl?: string | null;
   };
   lines: { sku: string; name: string; bin: string; qty: number; price: number }[];
   totals: { net: number; vat: number; gross: number; paid: number; balance: number };
@@ -112,27 +115,9 @@ export function buildOrderPdf(data: OrderPdfInput): Promise<Buffer> {
     doc.on("end", () => resolve(Buffer.concat(chunks)));
     doc.on("error", reject);
 
-    let y = 36;
-    doc.circle(LEFT + 14, y + 14, 14).fill(NAVY);
-    doc.circle(LEFT + 14, y + 14, 14).lineWidth(1.2).strokeColor(GOLD).stroke();
-    put(doc, initials(companyName), LEFT, y + 8, { size: 7, bold: true, color: "#FFFFFF", width: 28, align: "center" });
-    put(doc, companyName.toUpperCase(), LEFT + 34, y + 2, { size: 12, bold: true, color: NAVY, width: 300 });
-    const contact = [company.phone ? `Tel: ${company.phone}` : null, company.email ? `Email: ${company.email}` : null].filter(Boolean).join(" | ");
-    if (contact) put(doc, contact, LEFT + 34, y + 18, { size: 7.5, color: NAVY_DARK, width: 300 });
-    doc.rect(RIGHT - 128, y, 128, 28).fill(NAVY);
-    put(doc, pal.label, RIGHT - 128, y + 9, { size: 10, bold: true, color: "#FFFFFF", width: 128, align: "center" });
-    y += 38;
-
-    if (company.mpesaPaybill || company.mpesaAccount) {
-      put(doc, "LIPA NA MPESA", LEFT, y, { size: 8, bold: true, color: NAVY_DARK, width: WIDTH });
-      y += 11;
-      put(doc, `PAYBILL NUMBER: ${company.mpesaPaybill || "—"}`, LEFT, y, { size: 8, bold: true, color: NAVY_DARK, width: WIDTH });
-      y += 10;
-      put(doc, `ACC. NO: ${company.mpesaAccount || "—"}`, LEFT, y, { size: 8, bold: true, color: NAVY_DARK, width: WIDTH });
-      y += 10;
-      put(doc, `B/S NAME: ${companyName}`, LEFT, y, { size: 8, bold: true, color: NAVY_DARK, width: WIDTH });
-      y += 14;
-    }
+    bindPdfWatermark(doc, resolveLogoPath(company.logoUrl));
+    let y = paintCompanyDocHeader(doc, company, pal.label, 36);
+    y = writeMpesaPaymentBlock(doc, company, companyName, y);
 
     const meta =
       data.kind === "sale"
@@ -280,7 +265,8 @@ export function buildCustomerStatementPdf(data: {
   company?: OrderPdfInput["company"];
 }): Promise<Buffer> {
   const company = data.company || {};
-  const companyName = (company.legalName || company.name || "MTE ERP").toUpperCase();
+  const companyName = company.legalName || company.name || "MTE ERP";
+  const companyTitle = companyName.toUpperCase();
   const asOf = formatDocDate(data.asOf);
 
   return new Promise((resolve, reject) => {
@@ -289,22 +275,16 @@ export function buildCustomerStatementPdf(data: {
       margins: { top: 36, bottom: 36, left: 40, right: 40 },
       bufferPages: false,
       autoFirstPage: true,
-      info: { Title: `Statement ${data.customer.name}`, Author: companyName },
+      info: { Title: `Statement ${data.customer.name}`, Author: companyTitle },
     });
     const chunks: Buffer[] = [];
     doc.on("data", (c) => chunks.push(c));
     doc.on("end", () => resolve(Buffer.concat(chunks)));
     doc.on("error", reject);
 
-    let y = 40;
-    doc.circle(LEFT + 16, y + 16, 16).fill(NAVY);
-    put(doc, initials(companyName), LEFT, y + 10, { size: 8, bold: true, color: "#FFFFFF", width: 32, align: "center" });
-    put(doc, companyName, LEFT + 42, y + 4, { size: 13, bold: true, color: NAVY, width: 320 });
-    const contact = [company.phone ? `Tel: ${company.phone}` : null, company.email ? `Email: ${company.email}` : null].filter(Boolean).join("  |  ");
-    if (contact) put(doc, contact, LEFT + 42, y + 22, { size: 8, color: GRAY, width: 320 });
-    doc.roundedRect(RIGHT - 132, y, 132, 34, 2).fill(NAVY);
-    put(doc, "STATEMENT", RIGHT - 132, y + 11, { size: 11, bold: true, color: "#FFFFFF", width: 132, align: "center" });
-    y += 52;
+    bindPdfWatermark(doc, resolveLogoPath(company.logoUrl));
+    let y = paintCompanyDocHeader(doc, company, "STATEMENT", 40);
+    y += 10;
 
     put(doc, "M/s", LEFT, y, { size: 10 });
     put(doc, data.customer.name || "—", LEFT + 28, y, { size: 10, bold: true, width: 250 });
@@ -484,6 +464,80 @@ export function buildPurchasePdf(data: PurchasePdfInput): Promise<Buffer> {
     });
     doc.end();
   });
+}
+
+type PdfCompany = NonNullable<OrderPdfInput["company"]>;
+
+function bindPdfWatermark(doc: PDFKit.PDFDocument, logoPath: string | null) {
+  if (!logoPath) return;
+  const paint = () => {
+    try {
+      const pageW = doc.page.width;
+      const pageH = doc.page.height;
+      const w = 340;
+      const h = 190;
+      const x = (pageW - w) / 2;
+      const y = pageH * 0.32 - h / 2;
+      doc.save();
+      doc.opacity(0.065);
+      doc.image(logoPath, x, y, { fit: [w, h] });
+      doc.restore();
+    } catch {
+      /* skip unreadable logo */
+    }
+  };
+  paint();
+  doc.on("pageAdded", paint);
+}
+
+function paintLegacyMark(doc: PDFKit.PDFDocument, companyName: string, y: number) {
+  doc.circle(LEFT + 14, y + 14, 14).fill(NAVY);
+  doc.circle(LEFT + 14, y + 14, 14).lineWidth(1.2).strokeColor(GOLD).stroke();
+  put(doc, initials(companyName), LEFT, y + 8, { size: 7, bold: true, color: "#FFFFFF", width: 28, align: "center" });
+}
+
+function paintCompanyDocHeader(doc: PDFKit.PDFDocument, company: PdfCompany, badge: string, startY: number): number {
+  const companyName = company.legalName || company.name || "MTE ERP";
+  const logoPath = resolveLogoPath(company.logoUrl);
+  const y = startY;
+  let textLeft = LEFT + 34;
+  if (logoPath) {
+    try {
+      doc.image(logoPath, LEFT, y, { height: 30 });
+      textLeft = LEFT + 58;
+    } catch {
+      paintLegacyMark(doc, companyName, y);
+    }
+  } else {
+    paintLegacyMark(doc, companyName, y);
+  }
+  put(doc, companyName.toUpperCase(), textLeft, y + 2, { size: 12, bold: true, color: NAVY, width: 300 });
+  const contact = [company.phone ? `Tel: ${company.phone}` : null, company.email ? `Email: ${company.email}` : null].filter(Boolean).join(" | ");
+  if (contact) put(doc, contact, textLeft, y + 18, { size: 7.5, color: NAVY_DARK, width: 300 });
+  doc.rect(RIGHT - 128, y, 128, 28).fill(NAVY);
+  put(doc, badge, RIGHT - 128, y + 9, { size: 10, bold: true, color: "#FFFFFF", width: 128, align: "center" });
+  return y + 38;
+}
+
+function writeMpesaPaymentBlock(doc: PDFKit.PDFDocument, company: PdfCompany, companyName: string, startY: number): number {
+  let y = startY;
+  if (!company.mpesaPaybill && !company.mpesaAccount && !company.mpesaTill) return y;
+  put(doc, "LIPA NA MPESA", LEFT, y, { size: 8, bold: true, color: NAVY_DARK, width: WIDTH });
+  y += 11;
+  if (company.mpesaPaybill) {
+    put(doc, `PAYBILL NUMBER: ${company.mpesaPaybill}`, LEFT, y, { size: 8, bold: true, color: NAVY_DARK, width: WIDTH });
+    y += 10;
+  }
+  if (company.mpesaAccount) {
+    put(doc, `ACC. NO: ${company.mpesaAccount}`, LEFT, y, { size: 8, bold: true, color: NAVY_DARK, width: WIDTH });
+    y += 10;
+  }
+  if (company.mpesaTill) {
+    put(doc, `TILL NUMBER: ${company.mpesaTill}`, LEFT, y, { size: 8, bold: true, color: NAVY_DARK, width: WIDTH });
+    y += 10;
+  }
+  put(doc, `B/S NAME: ${companyName}`, LEFT, y, { size: 8, bold: true, color: NAVY_DARK, width: WIDTH });
+  return y + 14;
 }
 
 function formatDocDate(value: Date | string) {

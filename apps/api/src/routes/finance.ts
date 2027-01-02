@@ -9,6 +9,7 @@ import { orderMoneyTotals } from "../lib/vat-totals.js";
 import { listInvoices, repairInvoiceRegistry, sumOutstandingInvoiceBalances } from "../lib/invoice.js";
 import { queueApproval } from "../lib/approval-request.js";
 import { syncCoaCatalog } from "../lib/sync-coa.js";
+import { isMpesaPaymentMethod, requiresMpesaReference } from "../lib/payment-method.js";
 import { roles, moduleAccess } from "../middleware/auth.js";
 
 export const financeRouter = Router();
@@ -144,7 +145,7 @@ financeRouter.post("/payments/record", async (req, res) => {
   const method = String(req.body.method || "").trim().toUpperCase();
   if (!method) return res.status(400).json({ error: "Payment method required" });
   const reference = req.body.reference ? String(req.body.reference).trim() : null;
-  if (method === "MPESA" && !reference) return res.status(400).json({ error: "M-Pesa reference required" });
+  if (requiresMpesaReference(method) && !reference) return res.status(400).json({ error: "M-Pesa reference required" });
   const paidAt = req.body.paidAt ? new Date(String(req.body.paidAt)) : new Date();
   const hasAmount = req.body.amount != null && req.body.amount !== "";
   const requested = hasAmount ? Math.round(Number(req.body.amount) * 100) / 100 : null;
@@ -472,8 +473,8 @@ financeRouter.get("/banks", async (_req, res) => {
   res.json({
     banks,
     bookCashGL: Math.round(bookCash * 100) / 100,
-    unmatchedPayments: payments.filter((p) => !matchedIds.has(p.id) && (p.method === "BANK" || p.method === "MPESA")),
-    unmatchedVendorPayments: vendorPayments.filter((p) => p.method === "BANK" || p.method === "MPESA"),
+    unmatchedPayments: payments.filter((p) => !matchedIds.has(p.id) && (p.method === "BANK" || isMpesaPaymentMethod(p.method))),
+    unmatchedVendorPayments: vendorPayments.filter((p) => p.method === "BANK" || isMpesaPaymentMethod(p.method)),
   });
 });
 

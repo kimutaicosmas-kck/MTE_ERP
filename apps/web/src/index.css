@@ -3031,6 +3031,8 @@ html.dark .theme-swatch { background: #121a26; border-color: rgb(255 255 255 / 0
   padding: 0.75rem;
 }
 .doc-paper {
+  position: relative;
+  overflow: hidden;
   width: min(210mm, 100%);
   min-height: min(297mm, calc(100dvh - 4.5rem));
   margin: 0 auto;
@@ -3040,6 +3042,30 @@ html.dark .theme-swatch { background: #121a26; border-color: rgb(255 255 255 / 0
   box-shadow: 0 10px 40px rgb(15 23 42 / 0.14);
   font-size: 0.8rem;
   line-height: 1.35;
+  --doc-logo-url: url("/brand/mte-logo.jpeg");
+}
+.doc-paper::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: var(--doc-logo-url);
+  background-repeat: no-repeat;
+  background-position: center 42%;
+  background-size: min(68%, 19rem) auto;
+  opacity: 0.06;
+  pointer-events: none;
+  z-index: 0;
+}
+.doc-paper > * {
+  position: relative;
+  z-index: 1;
+}
+.suite-doc-logo {
+  width: 3.35rem;
+  height: auto;
+  max-height: 3.1rem;
+  object-fit: contain;
+  flex-shrink: 0;
 }
 .suite-doc-head {
   display: flex;

@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { prisma } from "../lib/prisma.js";
+import { companyFromSetting } from "../lib/company-brand.js";
 import { buildOrderPdf, documentSlug } from "../lib/pdf.js";
 import { ensureCompany, formatSaleNumber } from "../lib/sequence.js";
 import { orderIdFromShareToken, unpackDocStyle } from "../lib/doc-style.js";
@@ -52,15 +53,7 @@ publicShareRouter.get("/:token", async (req, res) => {
       price: l.salePrice,
     })),
     totals: t,
-    company: {
-      name: setting.companyName,
-      legalName: setting.legalName,
-      phone: setting.phone,
-      email: setting.email,
-      address: setting.address,
-      mpesaPaybill: setting.mpesaPaybill,
-      mpesaAccount: setting.mpesaAccount,
-    },
+    company: companyFromSetting(setting),
   });
 });
 
@@ -86,15 +79,7 @@ publicShareRouter.get("/:token/pdf", async (req, res) => {
     validDays: style.validDays,
     customer: order.customer,
     salesperson: order.salesperson,
-    company: {
-      name: setting.companyName,
-      legalName: setting.legalName,
-      phone: setting.phone,
-      email: setting.email,
-      address: setting.address,
-      mpesaPaybill: setting.mpesaPaybill,
-      mpesaAccount: setting.mpesaAccount,
-    },
+    company: companyFromSetting(setting),
     lines: order.lines.map((line) => ({
       sku: line.part.sku,
       name: line.part.name,
