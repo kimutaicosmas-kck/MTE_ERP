@@ -54,7 +54,8 @@ export async function runProductionSeed() {
   const email = process.env.INITIAL_ADMIN_EMAIL?.trim().toLowerCase();
   const password = process.env.INITIAL_ADMIN_PASSWORD ?? "";
   const name = process.env.INITIAL_ADMIN_NAME?.trim() || "Super Admin";
-  const companyName = process.env.COMPANY_NAME?.trim() || "MTE Kenya";
+  const { parseEnvCompanyName } = await import("../src/lib/company-text.js");
+  const companyName = parseEnvCompanyName(process.env.COMPANY_NAME);
 
   if (!email || !password) {
     throw new Error(

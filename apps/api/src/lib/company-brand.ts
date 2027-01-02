@@ -1,5 +1,6 @@
 import { existsSync } from "fs";
 import { join } from "path";
+import { companyDisplayName, sanitizeCompanyText } from "./company-text.js";
 
 export const DEFAULT_LOGO_URL = "/brand/mte-logo.jpeg";
 
@@ -30,9 +31,11 @@ export function companyFromSetting(setting: {
   mpesaTill?: string | null;
   logoUrl?: string | null;
 }) {
+  const name = sanitizeCompanyText(setting.companyName);
+  const legalName = companyDisplayName(setting.legalName, setting.companyName);
   return {
-    name: setting.companyName,
-    legalName: setting.legalName,
+    name: name || legalName,
+    legalName,
     phone: setting.phone,
     email: setting.email,
     address: setting.address,

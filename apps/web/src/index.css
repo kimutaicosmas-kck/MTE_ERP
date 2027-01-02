@@ -3051,8 +3051,8 @@ html.dark .theme-swatch { background: #121a26; border-color: rgb(255 255 255 / 0
   background-image: var(--doc-logo-url);
   background-repeat: no-repeat;
   background-position: center 42%;
-  background-size: min(68%, 19rem) auto;
-  opacity: 0.06;
+  background-size: min(58%, 16rem) auto;
+  opacity: 0.045;
   pointer-events: none;
   z-index: 0;
 }
@@ -3061,9 +3061,9 @@ html.dark .theme-swatch { background: #121a26; border-color: rgb(255 255 255 / 0
   z-index: 1;
 }
 .suite-doc-logo {
-  width: 3.35rem;
+  width: 4.25rem;
   height: auto;
-  max-height: 3.1rem;
+  max-height: 3.4rem;
   object-fit: contain;
   flex-shrink: 0;
 }
@@ -3072,7 +3072,9 @@ html.dark .theme-swatch { background: #121a26; border-color: rgb(255 255 255 / 0
   justify-content: space-between;
   align-items: flex-start;
   gap: 0.75rem;
-  margin-bottom: 0.65rem;
+  padding-bottom: 0.7rem;
+  margin-bottom: 0.75rem;
+  border-bottom: 1px solid #e2e8f0;
 }
 .suite-doc-brand { display: flex; gap: 0.65rem; min-width: 0; align-items: flex-start; }
 .suite-doc-mark {
@@ -3091,12 +3093,13 @@ html.dark .theme-swatch { background: #121a26; border-color: rgb(255 255 255 / 0
 }
 .suite-doc-brand h1 {
   margin: 0;
-  font-size: 1.05rem;
-  font-weight: 800;
-  line-height: 1.15;
+  font-size: 1.1rem;
+  font-weight: 700;
+  line-height: 1.25;
   color: var(--doc-ink);
-  text-transform: uppercase;
-  letter-spacing: 0.02em;
+  text-transform: none;
+  letter-spacing: normal;
+  word-break: break-word;
 }
 .suite-doc-contact {
   margin: 0.2rem 0 0;

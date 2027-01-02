@@ -4,6 +4,7 @@ import { join } from "path";
 import { prisma } from "../lib/prisma.js";
 import { audit } from "../lib/audit.js";
 import { publicLogoUrl } from "../lib/company-brand.js";
+import { companyDisplayName, sanitizeCompanyText } from "../lib/company-text.js";
 import { ensureCompany } from "../lib/sequence.js";
 import { moduleAccess } from "../middleware/auth.js";
 import { darajaStatus } from "../lib/daraja.js";
@@ -29,6 +30,8 @@ function publicSetting(setting: any, branches: unknown) {
   } = setting;
   return {
     ...safe,
+    companyName: sanitizeCompanyText(safe.companyName) || companyDisplayName(safe.legalName, safe.companyName),
+    legalName: companyDisplayName(safe.legalName, safe.companyName),
     logoUrl: publicLogoUrl(safe.logoUrl),
     branches,
     daraja: darajaStatus(setting),
@@ -47,8 +50,9 @@ settingsRouter.patch("/", moduleAccess("settings"), async (req, res) => {
   const next = await prisma.setting.update({
     where: { id: "default" },
     data: {
-      companyName: req.body.companyName ?? undefined,
-      legalName: req.body.legalName ?? undefined,
+      companyName:
+        req.body.companyName != null ? sanitizeCompanyText(String(req.body.companyName)) || undefined : undefined,
+      legalName: req.body.legalName != null ? sanitizeCompanyText(String(req.body.legalName)) || undefined : undefined,
       address: req.body.address ?? undefined,
       phone: req.body.phone ?? undefined,
       email: req.body.email ?? undefined,

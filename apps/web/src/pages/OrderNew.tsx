@@ -6,6 +6,7 @@ import { DocPaper } from "../components/DocPaper";
 import { DocPreview } from "../components/DocPreview";
 import { MteSelect, PageHeader, mapSelectOptions } from "../components/ui";
 import { api, money } from "../lib/api";
+import { companyDisplayName } from "../lib/company-brand";
 import type { DocModel } from "../lib/doc-style";
 import {
   binBelongsToStore,
@@ -121,7 +122,7 @@ export function OrderNew() {
     date: new Date().toLocaleDateString("en-GB"),
     customerName: customer?.name || "",
     customerPhone: customer?.phone,
-    companyName: company.legalName || company.companyName || "MTE ERP",
+    companyName: companyDisplayName(company.legalName, company.companyName),
     companyPhone: company.phone,
     companyEmail: company.email,
     companyAddress: company.address,

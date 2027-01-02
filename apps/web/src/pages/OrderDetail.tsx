@@ -9,6 +9,7 @@ import { ConfirmDialog, OrderDocs } from "../components/ui";
 import { api, money } from "../lib/api";
 import { canModule } from "../lib/access";
 import { useAuth } from "../lib/auth";
+import { companyDisplayName } from "../lib/company-brand";
 import type { DocModel } from "../lib/doc-style";
 import { useSetPageTitle } from "../lib/page-title";
 import { canCancelOrder, salesStatusLabel } from "../lib/sales-status";
@@ -59,7 +60,7 @@ export function OrderDetail() {
       customerName: o.customer?.name || "",
       customerPhone: o.customer?.phone,
       salesperson: o.salesperson?.name,
-      companyName: company.legalName || company.companyName || "MTE ERP",
+      companyName: companyDisplayName(company.legalName, company.companyName),
       companyPhone: company.phone,
       companyEmail: company.email,
       companyAddress: company.address,

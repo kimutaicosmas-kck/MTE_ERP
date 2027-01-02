@@ -1,5 +1,6 @@
 import PDFDocument from "pdfkit";
 import { resolveLogoPath } from "./company-brand.js";
+import { companyDisplayName } from "./company-text.js";
 
 const BLACK = "#111111";
 const GRAY = "#555555";
@@ -96,7 +97,7 @@ export function buildOrderPdf(data: OrderPdfInput): Promise<Buffer> {
   const title = documentTitle(data.kind, data.status);
   const priced = data.kind !== "delivery";
   const company = data.company || {};
-  const companyName = company.legalName || company.name || "MTE ERP";
+  const companyName = companyDisplayName(company.legalName, company.name, "MTE Kenya");
   const pal = paletteFor(data.kind, data.status);
   const vatPct = Math.round((data.vatRate ?? 0.16) * 100);
   const date = formatDocDate(data.createdAt);
@@ -265,8 +266,8 @@ export function buildCustomerStatementPdf(data: {
   company?: OrderPdfInput["company"];
 }): Promise<Buffer> {
   const company = data.company || {};
-  const companyName = company.legalName || company.name || "MTE ERP";
-  const companyTitle = companyName.toUpperCase();
+  const companyName = companyDisplayName(company.legalName, company.name, "MTE Kenya");
+  const companyTitle = companyName;
   const asOf = formatDocDate(data.asOf);
 
   return new Promise((resolve, reject) => {
@@ -497,7 +498,7 @@ function paintLegacyMark(doc: PDFKit.PDFDocument, companyName: string, y: number
 }
 
 function paintCompanyDocHeader(doc: PDFKit.PDFDocument, company: PdfCompany, badge: string, startY: number): number {
-  const companyName = company.legalName || company.name || "MTE ERP";
+  const companyName = companyDisplayName(company.legalName, company.name, "MTE Kenya");
   const logoPath = resolveLogoPath(company.logoUrl);
   const y = startY;
   let textLeft = LEFT + 34;
@@ -511,7 +512,7 @@ function paintCompanyDocHeader(doc: PDFKit.PDFDocument, company: PdfCompany, bad
   } else {
     paintLegacyMark(doc, companyName, y);
   }
-  put(doc, companyName.toUpperCase(), textLeft, y + 2, { size: 12, bold: true, color: NAVY, width: 300 });
+  put(doc, companyName, textLeft, y + 2, { size: 12, bold: true, color: NAVY, width: 300 });
   const contact = [company.phone ? `Tel: ${company.phone}` : null, company.email ? `Email: ${company.email}` : null].filter(Boolean).join(" | ");
   if (contact) put(doc, contact, textLeft, y + 18, { size: 7.5, color: NAVY_DARK, width: 300 });
   doc.rect(RIGHT - 128, y, 128, 28).fill(NAVY);

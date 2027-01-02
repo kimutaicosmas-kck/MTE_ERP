@@ -1,5 +1,5 @@
 import { addDays, DOC_PALETTE, docKes, docMoney, type DocModel } from "../lib/doc-style";
-import { publicLogoUrl } from "../lib/company-brand";
+import { publicLogoUrl, sanitizeCompanyText } from "../lib/company-brand";
 import { computeVatTotals } from "../lib/vat-totals";
 
 const DEFAULT_TAGLINE =
@@ -20,9 +20,14 @@ export function DocPaper({ doc }: { doc: DocModel }) {
   const vatRate = doc.vatRate ?? 0.16;
   const { vat, gross: payable } = computeVatTotals(afterDiscount, vatRate);
   const logoSrc = publicLogoUrl(doc.logoUrl);
+  const displayName = sanitizeCompanyText(doc.companyName) || "MTE Kenya";
   const validUntil = doc.validDays ? addDays(doc.date, doc.validDays) : doc.date;
   const prepared = doc.salesperson || "—";
-  const contact = [doc.companyPhone ? `Tel: ${doc.companyPhone}` : null, doc.companyEmail ? `Email: ${doc.companyEmail}` : null]
+  const contact = [
+    doc.companyAddress,
+    doc.companyPhone ? `Tel: ${doc.companyPhone}` : null,
+    doc.companyEmail ? `Email: ${doc.companyEmail}` : null,
+  ]
     .filter(Boolean)
     .join(" | ");
   const itemsTitle =
@@ -67,7 +72,7 @@ export function DocPaper({ doc }: { doc: DocModel }) {
         <div className="suite-doc-brand">
           <img className="suite-doc-logo" src={logoSrc} alt="" />
           <div>
-            <h1>{doc.companyName || "MTE ERP"}</h1>
+            <h1>{displayName}</h1>
             {contact ? <p className="suite-doc-contact">{contact}</p> : null}
           </div>
         </div>
@@ -80,7 +85,7 @@ export function DocPaper({ doc }: { doc: DocModel }) {
           {doc.paybill ? <p>PAYBILL NUMBER: {doc.paybill}</p> : null}
           {doc.account ? <p>ACC. NO: {doc.account}</p> : null}
           {doc.till ? <p>TILL NUMBER: {doc.till}</p> : null}
-          <p>B/S NAME: {doc.companyName}</p>
+          <p>B/S NAME: {displayName}</p>
         </section>
       )}
 
@@ -88,7 +93,7 @@ export function DocPaper({ doc }: { doc: DocModel }) {
         <div className="suite-doc-party-col">
           <div className="suite-doc-party">
             <span className="suite-doc-party-label">From</span>
-            <strong>{doc.companyName}</strong>
+            {doc.companyAddress ? <p className="suite-doc-party-muted">{doc.companyAddress}</p> : null}
             <p className="suite-doc-party-muted">{doc.companyTagline || DEFAULT_TAGLINE}</p>
           </div>
           <div className="suite-doc-party">

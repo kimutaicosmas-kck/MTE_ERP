@@ -1,4 +1,5 @@
 import { prisma } from "./prisma.js";
+import { companyDisplayName, sanitizeCompanyText } from "./company-text.js";
 import { ensureDefaultWarehouse } from "./warehouse.js";
 
 export async function nextSequence(key: string, minNext = 1) {
@@ -102,7 +103,7 @@ export async function nextPayrollNumber(year: number, month: number) {
 }
 
 export async function ensureCompany() {
-  const [setting, branch] = await Promise.all([
+  let [setting, branch] = await Promise.all([
     prisma.setting.upsert({
       where: { id: "default" },
       update: {},
@@ -124,6 +125,14 @@ export async function ensureCompany() {
   ]);
   if (!setting.defaultBranchId) {
     await prisma.setting.update({ where: { id: "default" }, data: { defaultBranchId: branch.id } });
+  }
+  const cleanCompany = sanitizeCompanyText(setting.companyName);
+  const cleanLegal = companyDisplayName(setting.legalName, setting.companyName);
+  if (cleanCompany !== setting.companyName || cleanLegal !== setting.legalName) {
+    setting = await prisma.setting.update({
+      where: { id: "default" },
+      data: { companyName: cleanCompany || cleanLegal, legalName: cleanLegal },
+    });
   }
   await ensureDefaultWarehouse();
   const extra = [

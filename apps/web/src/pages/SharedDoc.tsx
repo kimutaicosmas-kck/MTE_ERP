@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useParams } from "react-router-dom";
 import { DocPaper } from "../components/DocPaper";
 import { ShareMenu } from "../components/ShareMenu";
+import { companyDisplayName } from "../lib/company-brand";
 import type { DocModel } from "../lib/doc-style";
 
 export function SharedDoc() {
@@ -37,7 +38,7 @@ export function SharedDoc() {
     customerName: d.customer?.name || "",
     customerPhone: d.customer?.phone,
     salesperson: d.salesperson?.name,
-    companyName: d.company?.legalName || d.company?.name || "MTE ERP",
+    companyName: companyDisplayName(d.company?.legalName, d.company?.name),
     companyPhone: d.company?.phone,
     companyEmail: d.company?.email,
     companyAddress: d.company?.address,
